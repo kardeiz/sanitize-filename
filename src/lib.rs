@@ -23,7 +23,7 @@ fn reserved_re() -> &'static Regex {
 
 fn windows_reserved_re() -> &'static Regex {
     WINDOWS_RESERVED_RE.get_or_init(|| {
-        RegexBuilder::new(r#"(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$"#)
+        RegexBuilder::new(r#"(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$"#)
             .case_insensitive(true)
             .build()
             .unwrap()
@@ -140,6 +140,7 @@ pub fn is_sanitized_with_options<S: AsRef<str>>(name: S, options: OptionsForChec
 
 #[cfg(test)]
 mod tests {
+    use super::*;
 
     // From https://github.com/parshap/node-sanitize-filename/blob/master/test.js
     static NAMES: &'static [&'static str] = &[
@@ -279,5 +280,97 @@ mod tests {
             super::is_sanitized_with_options(long, options.clone()),
             false
         );
+    }
+    #[test]
+    fn sanitizes_windows_superscript_device_names() {
+        for name in ["COM¹", "COM²", "COM³", "LPT¹", "LPT²", "LPT³"] {
+            for base in [name.to_owned(), name.to_ascii_lowercase()] {
+                for extension in ["", ".txt", ".tar.gz"] {
+                    let filename = format!("{base}{extension}");
+                    for replacement in ["", "_"] {
+                        let options = Options {
+                            windows: true,
+                            replacement,
+                            ..Options::default()
+                        };
+                        assert_eq!(
+                            sanitize_with_options(filename.as_str(), options),
+                            replacement,
+                            "reserved filename {filename:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_windows_superscript_device_names_as_sanitized() {
+        let options = OptionsForCheck {
+            windows: true,
+            ..OptionsForCheck::default()
+        };
+        for name in ["COM¹", "COM²", "COM³", "LPT¹", "LPT²", "LPT³"] {
+            for base in [name.to_owned(), name.to_ascii_lowercase()] {
+                for extension in ["", ".txt", ".tar.gz"] {
+                    let filename = format!("{base}{extension}");
+                    assert!(
+                        !is_sanitized_with_options(&filename, options.clone()),
+                        "reserved filename {filename:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_non_device_superscript_names_and_non_windows_names() {
+        for name in [
+            "COM⁴",
+            "LPT⁵",
+            "myCOM¹",
+            "COM¹x",
+            "COM¹²",
+            "LPT³report",
+            "COM10",
+            "LPT10",
+        ] {
+            assert_eq!(
+                sanitize_with_options(
+                    name,
+                    Options {
+                        windows: true,
+                        ..Options::default()
+                    }
+                ),
+                name
+            );
+            assert!(is_sanitized_with_options(
+                name,
+                OptionsForCheck {
+                    windows: true,
+                    ..OptionsForCheck::default()
+                }
+            ));
+        }
+        for name in ["COM¹", "COM².txt", "COM³", "LPT¹", "LPT²", "LPT³.tar.gz"] {
+            assert_eq!(
+                sanitize_with_options(
+                    name,
+                    Options {
+                        windows: false,
+                        ..Options::default()
+                    }
+                ),
+                name
+            );
+            assert!(is_sanitized_with_options(
+                name,
+                OptionsForCheck {
+                    windows: false,
+                    ..OptionsForCheck::default()
+                }
+            ));
+        }
     }
 }
