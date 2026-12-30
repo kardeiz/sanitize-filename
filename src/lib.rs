@@ -144,6 +144,16 @@ pub fn sanitize_with_options<'a, S: Into<Cow<'a, str>>>(
                 name = Cow::Owned(s);
             }
         }
+
+        // Truncation can leave a trailing dot or space, which Windows
+        // does not allow, so check again after cutting.
+        if windows {
+            name = replace_windows_trailing(name, replacement);
+
+            if is_windows_reserved(&name) {
+                name = replacement.into();
+            }
+        }
     }
 
     name
@@ -398,6 +408,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn truncation_does_not_leave_windows_trailing_dot() {
+        let options = Options {
+            windows: true,
+            ..Options::default()
+        };
+        let name = format!("{}.txt", "a".repeat(254));
+        let out = sanitize_with_options(&name, options);
+        assert_eq!(out.len(), 254);
+        assert!(is_sanitized_with_options(
+            &out,
+            OptionsForCheck {
+                windows: true,
+                ..OptionsForCheck::default()
+            }
+        ));
     }
 
     #[test]
