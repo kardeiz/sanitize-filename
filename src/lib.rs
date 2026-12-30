@@ -23,7 +23,9 @@ fn reserved_re() -> &'static Regex {
 
 fn windows_reserved_re() -> &'static Regex {
     WINDOWS_RESERVED_RE.get_or_init(|| {
-        RegexBuilder::new(r#"(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$"#)
+        RegexBuilder::new(
+            r#"(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(\..*)?$"#,
+        )
             .case_insensitive(true)
             .build()
             .unwrap()
@@ -321,6 +323,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn sanitizes_windows_console_device_names() {
+        let options = Options {
+            windows: true,
+            ..Options::default()
+        };
+        for name in ["CONIN$", "conout$.txt", "ConIn$.tar.gz"] {
+            assert_eq!(sanitize_with_options(name, options.clone()), "");
+            assert!(!is_sanitized_with_options(
+                name,
+                OptionsForCheck {
+                    windows: true,
+                    ..OptionsForCheck::default()
+                }
+            ));
+        }
+        // Only on Windows, and only as the whole base name.
+        assert_eq!(
+            sanitize_with_options(
+                "CONIN$",
+                Options {
+                    windows: false,
+                    ..Options::default()
+                }
+            ),
+            "CONIN$"
+        );
+        assert_eq!(sanitize_with_options("myconin$", options), "myconin$");
     }
 
     #[test]
