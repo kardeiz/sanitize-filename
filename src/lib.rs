@@ -78,7 +78,17 @@ pub fn sanitize_with_options<S: AsRef<str>>(name: S, options: Options) -> String
                 }
                 end -= 1;
             }
-            String::from(&name[..end])
+            let name = String::from(&name[..end]);
+
+            // Truncation can leave a trailing dot or space, which Windows
+            // does not allow, so check again after cutting.
+            if windows {
+                let name = windows_trailing_re().replace(&name, replacement);
+                let name = windows_reserved_re().replace(&name, replacement);
+                String::from(name)
+            } else {
+                name
+            }
         } else {
             String::from(name)
         }
@@ -353,6 +363,24 @@ mod tests {
             "CONIN$"
         );
         assert_eq!(sanitize_with_options("myconin$", options), "myconin$");
+    }
+
+    #[test]
+    fn truncation_does_not_leave_windows_trailing_dot() {
+        let options = Options {
+            windows: true,
+            ..Options::default()
+        };
+        let name = format!("{}.txt", "a".repeat(254));
+        let out = sanitize_with_options(&name, options);
+        assert_eq!(out.len(), 254);
+        assert!(is_sanitized_with_options(
+            &out,
+            OptionsForCheck {
+                windows: true,
+                ..OptionsForCheck::default()
+            }
+        ));
     }
 
     #[test]
