@@ -1,0 +1,9 @@
+# cargo-release configuration for the 0.8 development line.
+# Release from this branch only, choosing the next explicit prerelease version:
+#   cargo release 0.8.0-beta.1 --execute
+allow-branch = ["master"]
+tag-name = "v{{version}}"
+pre-release-hook = ["cargo", "test", "--locked"]
+pre-release-replacements = [
+    { file = "CHANGELOG.md", search = "## Unreleased", replace = "## Unreleased\n\n## {{version}} - {{date}}", exactly = 1 },
+]

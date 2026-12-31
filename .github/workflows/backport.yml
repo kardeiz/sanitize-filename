@@ -1,0 +1,28 @@
+name: Backport merged pull request
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  backport:
+    name: Backport pull request
+    runs-on: ubuntu-latest
+    # Label a merged PR `backport stable/0.6` to cherry-pick it onto that branch.
+    # On public repositories, GitHub requires an Actions policy allowing
+    # pull_request_target for this workflow file.
+    if: >
+      github.event.pull_request.merged &&
+      contains(toJSON(github.event.pull_request.labels.*.name), '"backport ')
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Create backport pull requests
+        uses: korthout/backport-action@v5
+        with:
+          label_pattern: '^backport (.+)$'
