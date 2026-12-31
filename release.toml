@@ -5,5 +5,5 @@ allow-branch = ["master"]
 tag-name = "v{{version}}"
 pre-release-hook = ["cargo", "test", "--locked"]
 pre-release-replacements = [
-    { file = "CHANGELOG.md", search = "## Unreleased", replace = "## Unreleased\n\n## {{version}} - {{date}}", exactly = 1 },
+    { file = "CHANGELOG.md", search = "## Unreleased", replace = "## Unreleased\n\n## {{version}} - {{date}}", exactly = 1, prerelease = true },
 ]
