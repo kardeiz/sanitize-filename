@@ -4,7 +4,7 @@ const WINDOWS_RESERVED: &[&str] = &[
     "con", "prn", "aux", "nul", "com0", "com1", "com2", "com3", "com4", "com5", "com6", "com7",
     "com8", "com9", "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
     // Windows also reserves ISO-8859-1 superscript digits 1, 2, and 3.
-    "com¹", "com²", "com³", "lpt¹", "lpt²", "lpt³",
+    "com¹", "com²", "com³", "lpt¹", "lpt²", "lpt³", "conin$", "conout$",
 ];
 
 fn is_illegal_char(ch: char) -> bool {
@@ -398,6 +398,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn sanitizes_windows_console_device_names() {
+        let options = Options {
+            windows: true,
+            ..Options::default()
+        };
+        for name in ["CONIN$", "conout$.txt", "ConIn$.tar.gz"] {
+            assert_eq!(sanitize_with_options(name, options.clone()), "");
+            assert!(!is_sanitized_with_options(
+                name,
+                OptionsForCheck {
+                    windows: true,
+                    ..OptionsForCheck::default()
+                }
+            ));
+        }
+        // Only on Windows, and only as the whole base name.
+        assert_eq!(
+            sanitize_with_options(
+                "CONIN$",
+                Options {
+                    windows: false,
+                    ..Options::default()
+                }
+            ),
+            "CONIN$"
+        );
+        assert_eq!(sanitize_with_options("myconin$", options), "myconin$");
     }
 
     #[test]
