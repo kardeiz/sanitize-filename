@@ -1,0 +1,9 @@
+# cargo-release configuration for the stable 0.6.x maintenance line.
+# Release from this branch only:
+#   cargo release patch --execute
+allow-branch = ["stable/0.6"]
+tag-name = "v{{version}}"
+pre-release-hook = ["cargo", "test", "--locked"]
+pre-release-replacements = [
+    { file = "CHANGELOG.md", search = "## Unreleased", replace = "## Unreleased\n\n## {{version}} - {{date}}", exactly = 1 },
+]
