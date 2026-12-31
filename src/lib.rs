@@ -26,9 +26,9 @@ fn windows_reserved_re() -> &'static Regex {
         RegexBuilder::new(
             r#"(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(\..*)?$"#,
         )
-            .case_insensitive(true)
-            .build()
-            .unwrap()
+        .case_insensitive(true)
+        .build()
+        .unwrap()
     })
 }
 
@@ -45,11 +45,7 @@ pub struct Options<'a> {
 
 impl<'a> Default for Options<'a> {
     fn default() -> Self {
-        Options {
-            windows: cfg!(windows),
-            truncate: true,
-            replacement: "",
-        }
+        Options { windows: cfg!(windows), truncate: true, replacement: "" }
     }
 }
 
@@ -58,11 +54,7 @@ pub fn sanitize<S: AsRef<str>>(name: S) -> String {
 }
 
 pub fn sanitize_with_options<S: AsRef<str>>(name: S, options: Options) -> String {
-    let Options {
-        windows,
-        truncate,
-        replacement,
-    } = options;
+    let Options { windows, truncate, replacement } = options;
     let name = name.as_ref();
 
     let name = illegal_re().replace_all(&name, replacement);
@@ -111,10 +103,7 @@ pub struct OptionsForCheck {
 
 impl Default for OptionsForCheck {
     fn default() -> Self {
-        OptionsForCheck {
-            windows: cfg!(windows),
-            truncate: true,
-        }
+        OptionsForCheck { windows: cfg!(windows), truncate: true }
     }
 }
 
@@ -257,17 +246,10 @@ mod tests {
     #[test]
     fn it_works() {
         // sanitize
-        let options = super::Options {
-            windows: true,
-            truncate: true,
-            replacement: "",
-        };
+        let options = super::Options { windows: true, truncate: true, replacement: "" };
 
         for (idx, name) in NAMES.iter().enumerate() {
-            assert_eq!(
-                super::sanitize_with_options(name, options.clone()),
-                NAMES_CLEANED[idx]
-            );
+            assert_eq!(super::sanitize_with_options(name, options.clone()), NAMES_CLEANED[idx]);
         }
 
         let long = ::std::iter::repeat('a').take(300).collect::<String>();
@@ -275,10 +257,7 @@ mod tests {
         assert_eq!(super::sanitize_with_options(long, options.clone()), shorter);
 
         // is_sanitized
-        let options = super::OptionsForCheck {
-            windows: true,
-            truncate: true,
-        };
+        let options = super::OptionsForCheck { windows: true, truncate: true };
 
         for (idx, name) in NAMES.iter().enumerate() {
             assert_eq!(
@@ -288,10 +267,7 @@ mod tests {
         }
 
         let long = ::std::iter::repeat('a').take(300).collect::<String>();
-        assert_eq!(
-            super::is_sanitized_with_options(long, options.clone()),
-            false
-        );
+        assert_eq!(super::is_sanitized_with_options(long, options.clone()), false);
     }
     #[test]
     fn sanitizes_windows_superscript_device_names() {
@@ -300,11 +276,7 @@ mod tests {
                 for extension in ["", ".txt", ".tar.gz"] {
                     let filename = format!("{base}{extension}");
                     for replacement in ["", "_"] {
-                        let options = Options {
-                            windows: true,
-                            replacement,
-                            ..Options::default()
-                        };
+                        let options = Options { windows: true, replacement, ..Options::default() };
                         assert_eq!(
                             sanitize_with_options(filename.as_str(), options),
                             replacement,
@@ -318,10 +290,7 @@ mod tests {
 
     #[test]
     fn rejects_windows_superscript_device_names_as_sanitized() {
-        let options = OptionsForCheck {
-            windows: true,
-            ..OptionsForCheck::default()
-        };
+        let options = OptionsForCheck { windows: true, ..OptionsForCheck::default() };
         for name in ["COM¹", "COM²", "COM³", "LPT¹", "LPT²", "LPT³"] {
             for base in [name.to_owned(), name.to_ascii_lowercase()] {
                 for extension in ["", ".txt", ".tar.gz"] {
@@ -337,29 +306,17 @@ mod tests {
 
     #[test]
     fn sanitizes_windows_console_device_names() {
-        let options = Options {
-            windows: true,
-            ..Options::default()
-        };
+        let options = Options { windows: true, ..Options::default() };
         for name in ["CONIN$", "conout$.txt", "ConIn$.tar.gz"] {
             assert_eq!(sanitize_with_options(name, options.clone()), "");
             assert!(!is_sanitized_with_options(
                 name,
-                OptionsForCheck {
-                    windows: true,
-                    ..OptionsForCheck::default()
-                }
+                OptionsForCheck { windows: true, ..OptionsForCheck::default() }
             ));
         }
         // Only on Windows, and only as the whole base name.
         assert_eq!(
-            sanitize_with_options(
-                "CONIN$",
-                Options {
-                    windows: false,
-                    ..Options::default()
-                }
-            ),
+            sanitize_with_options("CONIN$", Options { windows: false, ..Options::default() }),
             "CONIN$"
         );
         assert_eq!(sanitize_with_options("myconin$", options), "myconin$");
@@ -367,69 +324,37 @@ mod tests {
 
     #[test]
     fn truncation_does_not_leave_windows_trailing_dot() {
-        let options = Options {
-            windows: true,
-            ..Options::default()
-        };
+        let options = Options { windows: true, ..Options::default() };
         let name = format!("{}.txt", "a".repeat(254));
         let out = sanitize_with_options(&name, options);
         assert_eq!(out.len(), 254);
         assert!(is_sanitized_with_options(
             &out,
-            OptionsForCheck {
-                windows: true,
-                ..OptionsForCheck::default()
-            }
+            OptionsForCheck { windows: true, ..OptionsForCheck::default() }
         ));
     }
 
     #[test]
     fn preserves_non_device_superscript_names_and_non_windows_names() {
-        for name in [
-            "COM⁴",
-            "LPT⁵",
-            "myCOM¹",
-            "COM¹x",
-            "COM¹²",
-            "LPT³report",
-            "COM10",
-            "LPT10",
-        ] {
+        for name in ["COM⁴", "LPT⁵", "myCOM¹", "COM¹x", "COM¹²", "LPT³report", "COM10", "LPT10"]
+        {
             assert_eq!(
-                sanitize_with_options(
-                    name,
-                    Options {
-                        windows: true,
-                        ..Options::default()
-                    }
-                ),
+                sanitize_with_options(name, Options { windows: true, ..Options::default() }),
                 name
             );
             assert!(is_sanitized_with_options(
                 name,
-                OptionsForCheck {
-                    windows: true,
-                    ..OptionsForCheck::default()
-                }
+                OptionsForCheck { windows: true, ..OptionsForCheck::default() }
             ));
         }
         for name in ["COM¹", "COM².txt", "COM³", "LPT¹", "LPT²", "LPT³.tar.gz"] {
             assert_eq!(
-                sanitize_with_options(
-                    name,
-                    Options {
-                        windows: false,
-                        ..Options::default()
-                    }
-                ),
+                sanitize_with_options(name, Options { windows: false, ..Options::default() }),
                 name
             );
             assert!(is_sanitized_with_options(
                 name,
-                OptionsForCheck {
-                    windows: false,
-                    ..OptionsForCheck::default()
-                }
+                OptionsForCheck { windows: false, ..OptionsForCheck::default() }
             ));
         }
     }
