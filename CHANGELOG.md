@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 0.8.0-beta.1 - 2026-12-31
+
 ### Fixed
 
 - Windows: treat `CONIN$` and `CONOUT$` as reserved device names.
